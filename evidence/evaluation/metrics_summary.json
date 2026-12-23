@@ -1,0 +1,98 @@
+{
+  "paper_title": "Unified AI-Based Anomaly Detection and Decision-Intelligence System for Smartphone Screen Defect Classification and Hardware Anomaly Detection",
+  "provenance_note": "Values verified against submitted 6-page paper and executed cell outputs in new_ml (4).ipynb. Branch-level evaluations are independent; end-to-end fusion is uncalibrated and unvalidated.",
+  "screen_classification": {
+    "dataset": "Mobile Phone Defect Segmentation Dataset (MSD; Kaggle: girish17019/mobile-phone-defect-segmentation-dataset)",
+    "total_labeled_images": 1220,
+    "split_used_by_reported_model": {
+      "train": 854,
+      "validation": 183,
+      "test": 183,
+      "notebook_cell": 181
+    },
+    "class_distribution_total": {
+      "good": 20,
+      "oil": 400,
+      "scratch": 400,
+      "stain": 400
+    },
+    "input_shape": [224, 224, 3],
+    "reported_finetuned_model": {
+      "architecture": "EfficientNetB0 (ImageNet) + GAP + Dropout(0.30) + Dense(128, ReLU) + Dropout(0.30) + Dense(4, Softmax)",
+      "fine_tuning": "block7a_* unfrozen, Adam lr=1e-5, class weights {good: 5.0, oil: 1.0, scratch: 1.0, stain: 1.0}",
+      "best_val_accuracy": 0.9617,
+      "best_val_loss": 0.1219,
+      "test_loss": 0.1672,
+      "test_accuracy": 0.9454,
+      "macro_f1": 0.7901,
+      "weighted_f1": 0.9472,
+      "per_class": {
+        "good": {"precision": 0.2500, "recall": 0.3333, "f1": 0.2857, "support": 3},
+        "oil": {"precision": 0.9661, "recall": 0.9500, "f1": 0.9580, "support": 60},
+        "scratch": {"precision": 0.9667, "recall": 0.9667, "f1": 0.9667, "support": 60},
+        "stain": {"precision": 0.9500, "recall": 0.9500, "f1": 0.9500, "support": 60}
+      },
+      "confusion_matrix": [[1, 1, 0, 1], [2, 57, 0, 1], [1, 0, 58, 1], [0, 1, 2, 57]],
+      "notebook_cells": [206, 208, 210, 214, 216, 217]
+    },
+    "earlier_notebook_stages": {
+      "phase1_initial_run": {
+        "test_accuracy": 0.9126,
+        "macro_f1": 0.8115,
+        "weighted_f1": 0.9205,
+        "confusion_matrix": [[3, 0, 0, 0], [1, 55, 1, 3], [1, 0, 59, 0], [5, 3, 2, 50]],
+        "notebook_cells": [142, 155, 156]
+      },
+      "phase1_revised_run": {
+        "test_accuracy": 0.9399,
+        "macro_f1": 0.7959,
+        "weighted_f1": 0.9400,
+        "notebook_cells": [196, 198, 200]
+      }
+    }
+  },
+  "industrial_anomaly_detection": {
+    "dataset": "MVTec AD (industrial proxy; 15 categories; Kaggle: ipythonx/mvtec-ad)",
+    "train_normal_images": 3629,
+    "test_images": {"total": 1725, "normal": 467, "anomaly": 1258},
+    "backbone": "Frozen ImageNet EfficientNetB0 (7x7x1280 spatial feature tensor)",
+    "preprocessing": "StandardScaler (fit on 3,629 train global vectors)",
+    "pca": {"input_dim": 1280, "components": 121, "explained_variance_ratio": 0.9500592},
+    "covariance": "Ledoit-Wolf shrinkage covariance, pooled across all 15 categories",
+    "scoring": "Squared Mahalanobis distance",
+    "threshold_independent_metrics": {
+      "roc_auc": 0.6807,
+      "pr_auc": 0.8666
+    },
+    "reported_provisional_threshold_result": {
+      "threshold": 194.46945042943995,
+      "selection_method": "60th percentile of test anomaly scores (F1-optimized on test split; optimistic)",
+      "accuracy": 0.5443,
+      "precision": 0.8420,
+      "recall": 0.4618,
+      "f1": 0.5965,
+      "balanced_accuracy": 0.6142,
+      "confusion_matrix": {"tn": 358, "fp": 109, "fn": 677, "tp": 581},
+      "notebook_cells": [284, 285, 286]
+    },
+    "earlier_train_reference_threshold_result": {
+      "threshold": 369.2108072389973,
+      "selection_method": "99th percentile of training normal distances",
+      "accuracy": 0.4301,
+      "precision": 0.9893,
+      "recall": 0.2210,
+      "f1": 0.3613,
+      "specificity": 0.9936,
+      "balanced_accuracy": 0.6073,
+      "confusion_matrix": {"tn": 464, "fp": 3, "fn": 980, "tp": 278},
+      "notebook_cells": [273, 279, 281]
+    }
+  },
+  "decision_support_layer": {
+    "status": "Proposed / heuristic prototype only (uncalibrated, unvalidated end-to-end)",
+    "requires": "Paired smartphone screen + internal-hardware images, technician severity labels, repair-cost ground truth"
+  },
+  "software_verification": {
+    "backend_pytest": "23 passed, 1 skipped (live TensorFlow engine test skipped; weights stored externally)"
+  }
+}

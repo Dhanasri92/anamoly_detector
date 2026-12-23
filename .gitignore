@@ -1,0 +1,42 @@
+# Python environments and caches
+.venv/
+venv/
+env/
+**/.venv/
+**/.venv*/
+**/venv/
+**/venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Frontend dependencies and builds
+node_modules/
+dist/
+build/
+.next/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS and editor
+.DS_Store
+.vscode/
+.idea/
+
+# Private datasets and model weights
+data/
+models/*
+!models/README.md
+
+# Logs
+*.log
+*.tmp
+*.tsbuildinfo

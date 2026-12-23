@@ -792,4 +792,3 @@ If you reference this submitted manuscript or repository structure, please cite:
 | Result comparison | [Results and Comparison with Existing Research](#results-and-comparison-with-existing-research) | Exact paper Tables II–III + published MVTec AD results with explicit per-category vs. pooled protocol caveat | **Complete (Contextualized)** |
 | Research novelty | [Research Novelty and Contributions](#research-novelty-and-contributions) | Defensible, non-exaggerated separation of established, implemented, proposed, and unvalidated claims | **Complete** |
 | Implementation proof | [Implementation Evidence](#implementation-evidence) & [Execution and Reproducibility](#execution-and-reproducibility) | Curated `evidence/` assets, `metrics_summary.json`, `new_ml (4).ipynb`, `backend/` + `frontend/`, verified `23 passed, 1 skipped` pytest run (model weights stored externally) | **Complete (Local Artifacts)** |
-# anamoly_detector
