@@ -220,13 +220,17 @@ All numbered equations **(1)–(5)** below match `IEEE_Explainable_Refurbishment
 
 Given an RGB screen image $x \in \mathbb{R}^{224 \times 224 \times 3}$ and four-class label set $\mathcal{C} = \{\text{good}, \text{oil}, \text{scratch}, \text{stain}\}$ ($K = 4$), the fine-tuned EfficientNetB0 [19] emits logits $y_k$ converted to Softmax probabilities $p_k$:
 
-$$p_k = P(y = k \mid x) = \frac{\exp(y_k)}{\sum_{j=1}^{K} \exp(y_j)}, \qquad c = \arg\max_{k \in \mathcal{C}} p_k$$
+$$
+p_k = P(y = k \mid x) = \frac{\exp(y_k)}{\sum_{j=1}^{K} \exp(y_j)}, \qquad c = \arg\max_{k \in \mathcal{C}} p_k
+$$
 
 *(Non-conflicting implementation equation retained from earlier documentation; aligns with paper Section III-B.)*
 
 For an image $x$ with predicted class $c$, class score $y_c$, and the $7 \times 7 \times 1280$ activations $A^k$ of the last convolutional layer (`top_conv`), Grad-CAM [20] gives:
 
-$$L_c = \operatorname{ReLU}\!\left(\sum_k \alpha_k^c A^k\right), \qquad \alpha_k^c = \frac{1}{49}\sum_{i,j}\frac{\partial y_c}{\partial A_{ij}^k} \tag{1}$$
+$$
+L_c = \mathrm{ReLU}\left(\sum_k \alpha_k^c A^k\right), \qquad \alpha_k^c = \frac{1}{49}\sum_{i,j}\frac{\partial y_c}{\partial A_{ij}^k} \qquad \mathrm{(1)}
+$$
 
 $L_c$ is normalised to $[0, 1]$, upsampled to the image size, and thresholded at $0.5$. Morphological opening and closing clean the mask, and connected components give defect regions and the affected area $a_s$ in percent.
 
@@ -234,21 +238,30 @@ $L_c$ is normalised to $[0, 1]$, upsampled to the image size, and thresholded at
 
 A frozen ImageNet EfficientNetB0 [19] maps an input image $x \in \mathbb{R}^{224 \times 224 \times 3}$ to a $7 \times 7 \times 1280$ feature map. Its spatial mean $f \in \mathbb{R}^{1280}$ is standardised and projected by PCA onto $p = 121$ components, retaining **95.0%** of the variance of the training features (`0.9500592` exact in notebook cell 271). With the mean $\mu$ and Ledoit–Wolf shrinkage covariance $\hat{\Sigma}$ [18] of the projected training features, the image anomaly score is the squared Mahalanobis distance:
 
-$$d(x) = (z - \mu)^{\top}\hat{\Sigma}^{-1}(z - \mu), \qquad z = P\!\left((f - m) \oslash \sigma\right) \tag{2}$$
+$$
+d(x) = (z - \mu)^{\top}\hat{\Sigma}^{-1}(z - \mu), \qquad z = P\left((f - m) \oslash \sigma\right) \qquad \mathrm{(2)}
+$$
 
-where $m$, $\sigma$, and $P$ are the scaler and PCA parameters, and $\oslash$ denotes element-wise division. The same model scores each of the 49 spatial feature vectors, yielding a $7 \times 7$ anomaly map $D$. A spatial location is anomalous only if it exceeds $q_{99}$, the 99th percentile of spatial distances on normal training images; this calibration avoids min-max normalisation that flags a region of every image (even a normal one) as anomalous. An image is anomalous if $d(x) > \theta$.
+where $m$, $\sigma$, and $P$ are the scaler and PCA parameters, and $\oslash$ denotes element-wise division. *(Implementation note: `scikit-learn`'s `PCA.transform` also subtracts the fitted PCA mean $\mu_{\mathrm{PCA}}$ before multiplying by $P$, which is approximately zero for the global training vectors after `StandardScaler`, and non-zero only if uncentred spatial vectors are projected.)* The same model scores each of the 49 spatial feature vectors, yielding a $7 \times 7$ anomaly map $D$. A spatial location is anomalous only if it exceeds $q_{99}$, the 99th percentile of spatial distances on normal training images; this calibration avoids min-max normalisation that flags a region of every image (even a normal one) as anomalous. An image is anomalous if $d(x) > \theta$.
 
 ### 3. Severity Normalisation — Equations (3) and (4)
 
 Both branch outputs are mapped to $[0, 1]$. For a screen defect of type $c$ with confidence $p$ and affected area $a_s$ (in percent):
 
-$$s_{\text{scr}} = \tau_c\!\left(0.8\min(1, a_s/60) + 0.2 p\right) \tag{3}$$
+$$
+s_{\mathrm{scr}} = \tau_c \left(0.8 \min(1, a_s / 60) + 0.2 p\right) \qquad \mathrm{(3)}
+$$
 
 with type factors $\tau_c = 1.0$ for `scratch`, $0.80$ for `stain`, and $0.55$ for `oil`, encoding that a scratch is permanent while oil can be cleaned; a `good` screen scores $0$.
 
 For a hardware image with anomalous area $a_h$ (in percent), peak spatial distance $D_{\max}$, and score ratio $r = d(x)/\theta$:
 
-$$s_{\text{hw}} = 0.40\min\!\left(1, \frac{a_h}{30}\right) + 0.35\min\!\left(1, \frac{D_{\max}}{3 q_{99}}\right) + 0.25\min\!\left(1, \frac{r}{3}\right) \tag{4}$$
+$$
+\begin{aligned}
+s_{\mathrm{hw}} &= 0.40 \min\left(1, \frac{a_h}{30}\right) + 0.35 \min\left(1, \frac{D_{\max}}{3 q_{99}}\right) \\
+                  &\quad + 0.25 \min\left(1, \frac{r}{3}\right) \qquad \mathrm{(4)}
+\end{aligned}
+$$
 
 capped below $0.10$ when $d(x) \le \theta$. Both scores share the severity level bands:
 
@@ -264,11 +277,20 @@ capped below $0.10$ when $d(x) \le \theta$. Both scores share the severity level
 
 The unified severity score is:
 
-$$u = \frac{w_s s_{\text{scr}} + w_h s_{\text{hw}}}{w_s + w_h}, \qquad w_s = 0.6, \; w_h = 0.4 \tag{5}$$
+$$
+u = \frac{w_s s_{\mathrm{scr}} + w_h s_{\mathrm{hw}}}{w_s + w_h}, \qquad w_s = 0.6, \quad w_h = 0.4 \qquad \mathrm{(5)}
+$$
 
 where a branch that was not run is left out and the remaining weight is renormalised to $1.0$. The base action is mapped from $u$ via:
 
-$$\text{Action}(u) = \begin{cases} \text{Pass}, & u < 0.10 \\ \text{Repair}, & 0.10 \le u < 0.35 \\ \text{Refurbish}, & 0.35 \le u < 0.65 \\ \text{Replace}, & u \ge 0.65 \end{cases}$$
+$$
+\mathrm{Action}(u) = \begin{cases}
+\mathrm{Pass}, & u < 0.10 \\
+\mathrm{Repair}, & 0.10 \le u < 0.35 \\
+\mathrm{Refurbish}, & 0.35 \le u < 0.65 \\
+\mathrm{Replace}, & u \ge 0.65
+\end{cases}
+$$
 
 Three explicit override rules are then applied and logged in the rule trace:
 1. **Finding floor:** A detected screen defect (`predicted_class != "good"`) or hardware anomaly ($d(x) > \theta$) cannot `Pass` (escalated to at least `Repair`).
@@ -432,7 +454,9 @@ Explanations in this system are **functional inputs**, not decoration: the Grad-
 
 On the archived notebook `scratch` test image (confidence $p = 1.00$, Grad-CAM affected area $a_s = 28.63\%$):
 
-$$s_{\text{scr}} = 1.0 \cdot \left(0.8 \cdot \frac{28.63}{60} + 0.2 \cdot 1.00\right) = 0.582 \quad (\text{Moderate})$$
+$$
+s_{\mathrm{scr}} = 1.0 \cdot \left(0.8 \cdot \frac{28.63}{60} + 0.2 \cdot 1.00\right) = 0.582 \quad (\mathrm{Moderate})
+$$
 
 With only the screen branch evaluated, $u = 0.582 \in [0.35, 0.65) \Rightarrow$ **Refurbish**. Its work items (screen polishing, panel inspection, standard refurbishment, functional test) total **127 USD**, below the 60% guard of **180 USD** for a **300 USD** device, so `Refurbish` stands and the rule trace logs every step.
 
