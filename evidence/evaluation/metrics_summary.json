@@ -1,8 +1,9 @@
 {
-  "paper_title": "Unified AI-Based Anomaly Detection and Decision-Intelligence System for Smartphone Screen Defect Classification and Hardware Anomaly Detection",
-  "provenance_note": "Values verified against submitted 6-page paper and executed cell outputs in new_ml (4).ipynb. Branch-level evaluations are independent; end-to-end fusion is uncalibrated and unvalidated.",
+  "paper_title": "Explainable Decision-Level Fusion of Screen-Defect Classification and Hardware Anomaly Detection for Cost-Aware Smartphone Refurbishment",
+  "authoritative_pdf": "IEEE_Explainable_Refurbishment_Decision.pdf",
+  "provenance_note": "Values verified against IEEE_Explainable_Refurbishment_Decision.pdf (Tables II-IV, Eqs. 1-5) and executed cell outputs in new_ml (4).ipynb. Decision layer is implemented and unit-tested in backend/app/engine/, but fusion weights, severity bands, and costs are expert-set without decision-level ground truth.",
   "screen_classification": {
-    "dataset": "Mobile Phone Defect Segmentation Dataset (MSD; Kaggle: girish17019/mobile-phone-defect-segmentation-dataset)",
+    "dataset": "MSD (Mobile Phone Defect Segmentation Dataset; Kaggle: girish17019/mobile-phone-defect-segmentation-dataset)",
     "total_labeled_images": 1220,
     "split_used_by_reported_model": {
       "train": 854,
@@ -17,13 +18,15 @@
       "stain": 400
     },
     "input_shape": [224, 224, 3],
-    "reported_finetuned_model": {
+    "stage_c_finetuned_model": {
       "architecture": "EfficientNetB0 (ImageNet) + GAP + Dropout(0.30) + Dense(128, ReLU) + Dropout(0.30) + Dense(4, Softmax)",
       "fine_tuning": "block7a_* unfrozen, Adam lr=1e-5, class weights {good: 5.0, oil: 1.0, scratch: 1.0, stain: 1.0}",
-      "best_val_accuracy": 0.9617,
+      "best_val_accuracy": 0.96175,
       "best_val_loss": 0.1219,
       "test_loss": 0.1672,
       "test_accuracy": 0.9454,
+      "macro_precision": 0.7832,
+      "macro_recall": 0.8000,
       "macro_f1": 0.7901,
       "weighted_f1": 0.9472,
       "per_class": {
@@ -36,17 +39,24 @@
       "notebook_cells": [206, 208, 210, 214, 216, 217]
     },
     "earlier_notebook_stages": {
-      "phase1_initial_run": {
+      "stage_a_frozen": {
         "test_accuracy": 0.9126,
+        "macro_precision": 0.7858,
+        "macro_recall": 0.9333,
         "macro_f1": 0.8115,
         "weighted_f1": 0.9205,
+        "per_class_f1": {"good": 0.4615, "oil": 0.9322, "scratch": 0.9672, "stain": 0.8850},
         "confusion_matrix": [[3, 0, 0, 0], [1, 55, 1, 3], [1, 0, 59, 0], [5, 3, 2, 50]],
         "notebook_cells": [142, 155, 156]
       },
-      "phase1_revised_run": {
+      "stage_b_reweighted": {
+        "best_val_accuracy": 0.96175,
         "test_accuracy": 0.9399,
+        "macro_precision": 0.7960,
+        "macro_recall": 0.7958,
         "macro_f1": 0.7959,
         "weighted_f1": 0.9400,
+        "per_class_f1": {"good": 0.3333, "oil": 0.9421, "scratch": 0.9748, "stain": 0.9333},
         "notebook_cells": [196, 198, 200]
       }
     }
@@ -59,38 +69,58 @@
     "preprocessing": "StandardScaler (fit on 3,629 train global vectors)",
     "pca": {"input_dim": 1280, "components": 121, "explained_variance_ratio": 0.9500592},
     "covariance": "Ledoit-Wolf shrinkage covariance, pooled across all 15 categories",
-    "scoring": "Squared Mahalanobis distance",
+    "scoring": "Squared Mahalanobis distance d(x) = (z - mu)^T Sigma_hat^-1 (z - mu), z = P((f - m) / sigma)",
     "threshold_independent_metrics": {
       "roc_auc": 0.6807,
-      "pr_auc": 0.8666
+      "pr_auc": 0.8666,
+      "anomaly_prevalence": 0.7293
     },
-    "reported_provisional_threshold_result": {
-      "threshold": 194.46945042943995,
-      "selection_method": "60th percentile of test anomaly scores (F1-optimized on test split; optimistic)",
-      "accuracy": 0.5443,
-      "precision": 0.8420,
-      "recall": 0.4618,
-      "f1": 0.5965,
-      "balanced_accuracy": 0.6142,
-      "confusion_matrix": {"tn": 358, "fp": 109, "fn": 677, "tp": 581},
-      "notebook_cells": [284, 285, 286]
-    },
-    "earlier_train_reference_threshold_result": {
-      "threshold": 369.2108072389973,
-      "selection_method": "99th percentile of training normal distances",
-      "accuracy": 0.4301,
-      "precision": 0.9893,
-      "recall": 0.2210,
-      "f1": 0.3613,
-      "specificity": 0.9936,
-      "balanced_accuracy": 0.6073,
-      "confusion_matrix": {"tn": 464, "fp": 3, "fn": 980, "tp": 278},
-      "notebook_cells": [273, 279, 281]
+    "thresholds_table_iii": {
+      "threshold_1_train_99pct": {
+        "threshold": 369.2108072389973,
+        "selection_method": "99th percentile of normal training distances (1.02% training exceedance)",
+        "accuracy": 0.4301,
+        "precision": 0.9893,
+        "recall": 0.2210,
+        "f1": 0.3613,
+        "specificity": 0.9936,
+        "balanced_accuracy": 0.6073,
+        "confusion_matrix": {"tn": 464, "fp": 3, "fn": 980, "tp": 278},
+        "notebook_cells": [273, 279, 281]
+      },
+      "threshold_2_best_f1_coarse": {
+        "threshold": 243.83159253225153,
+        "selection_method": "70th percentile of test anomaly scores (coarse F1 search; optimistic)",
+        "accuracy": 0.5119,
+        "precision": 0.9015,
+        "recall": 0.3712,
+        "f1": 0.5259,
+        "balanced_accuracy": 0.6310,
+        "notebook_cells": [283]
+      },
+      "threshold_3_best_f1_fine_deployed": {
+        "threshold": 194.46945042943995,
+        "selection_method": "60th percentile of test anomaly scores (fine F1 search; optimistic)",
+        "accuracy": 0.5443,
+        "precision": 0.8420,
+        "recall": 0.4618,
+        "f1": 0.5965,
+        "balanced_accuracy": 0.6142,
+        "confusion_matrix": {"tn": 358, "fp": 109, "fn": 677, "tp": 581},
+        "notebook_cells": [284, 285, 286]
+      }
     }
   },
   "decision_support_layer": {
-    "status": "Proposed / heuristic prototype only (uncalibrated, unvalidated end-to-end)",
-    "requires": "Paired smartphone screen + internal-hardware images, technician severity labels, repair-cost ground truth"
+    "status": "Implemented and unit-tested (5 original notebook faults corrected); weights, bands, and cost schedules set by expert judgement without decision-level ground truth",
+    "equations": {
+      "eq_3_screen": "s_scr = tau_c * (0.8 * min(1, a_s/60) + 0.2 * p); tau = {scratch: 1.0, stain: 0.80, oil: 0.55}; good = 0",
+      "eq_4_hardware": "s_hw = 0.40 * min(1, a_h/30) + 0.35 * min(1, D_max/(3*q_99)) + 0.25 * min(1, r/3); capped < 0.10 if d(x) <= theta",
+      "eq_5_fusion": "u = (w_s * s_scr + w_h * s_hw) / (w_s + w_h); w_s = 0.6, w_h = 0.4"
+    },
+    "action_bands": {"Pass": "< 0.10", "Repair": "< 0.35", "Refurbish": "< 0.65", "Replace": ">= 0.65"},
+    "cost_guard": "Repair/Refurbish cost >= 60% of device value -> Replace",
+    "worked_example_paper_sec_vc": {"class": "scratch", "confidence": 1.0, "area_pct": 28.63, "s_scr": 0.582, "action": "Refurbish", "cost_usd": 127, "guard_usd": 180, "device_value_usd": 300}
   },
   "software_verification": {
     "backend_pytest": "23 passed, 1 skipped (live TensorFlow engine test skipped; weights stored externally)"
